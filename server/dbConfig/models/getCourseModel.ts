@@ -14,7 +14,7 @@ export const getCourseModel = async function (courseName: string) {
 		const course = foundCourse.rows[0];
 
 		const foundTopics = await appPool.query(
-			"SELECT * FROM topics WHERE course_id = $1 ORDER BY id",
+			"SELECT * FROM topics WHERE course_ref_id = $1 ORDER BY id",
 			[course.id]
 		);
 

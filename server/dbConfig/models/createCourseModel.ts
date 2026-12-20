@@ -1,10 +1,6 @@
 import type { PoolClient } from "pg";
 import { appPool } from "../conn";
-
-export interface TopicToCreate {
-	title: string;
-	lesson: string;
-}
+import { TopicToCreate } from "../../../shared";
 
 // creates the course and all its topics, or nothing if any insert fails
 export const createCourseModel = async function (
@@ -65,7 +61,7 @@ const createTopics = async function ({
 		}
 
 		await transactionConnection.query(
-			"INSERT INTO topics (course_id, title, lesson) VALUES ($1, $2, $3)",
+			"INSERT INTO topics (course_ref_id, title, lesson) VALUES ($1, $2, $3)",
 			[courseId, topic.title, topic.lesson]
 		);
 	}

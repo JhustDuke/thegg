@@ -1,11 +1,19 @@
 import { defineEventHandler, readBody, createError } from "h3";
 
 import { createCourseModel, throwIfCourseExists } from "../dbConfig/models";
-import { generateCourseTopics } from "../aiPromptConfig";
+import { promptAiForCourseTopics } from "../aiPromptConfig";
+import { TopicToCreate } from "~~/shared";
 
 interface CourseRequest {
 	name: string;
 }
+
+const aiModels = [
+	"gemini-3.6-flash",
+	"gemini-3.5-flash",
+	"gemini-3.5-flash-lite",
+	"gemini-3.1-flash-lite",
+];
 
 export default defineEventHandler(async function (event) {
 	try {
@@ -32,7 +40,12 @@ export default defineEventHandler(async function (event) {
 			throw error;
 		});
 
-		const generatedTopics = await generateCourseTopics(courseName);
+		const generatedTopics = await runOtherModelsIfOneFails({
+			modelsArr: aiModels,
+			promptAiModel: function (modelName) {
+				return promptAiForCourseTopics(courseName, modelName);
+			},
+		});
 
 		const courseId = await createCourseModel(courseName, generatedTopics);
 
@@ -56,3 +69,36 @@ export default defineEventHandler(async function (event) {
 		});
 	}
 });
+
+/**
+ * what do  i want ?
+ * i want to store all the available free models in an array
+ * and then in each request i simply check is the code >= 500
+ * if yes i move the index in the array +1
+ * so it starts with index[0]
+ */
+const runOtherModelsIfOneFails = async function ({
+	modelsArr,
+	promptAiModel,
+}: {
+	modelsArr: string[];
+	promptAiModel: (modelName: string) => Promise<TopicToCreate[]>;
+}) {
+	let index = 0;
+
+	while (index < modelsArr.length) {
+		try {
+			console.log("running model", modelsArr[index]);
+			return await promptAiModel(modelsArr[index]!);
+		} catch (error: any) {
+			if (error.code >= 500) {
+				index++;
+			} else {
+				throw error;
+			}
+		}
+	}
+
+	// every model was overloaded
+	throw new Error("All AI models are currently overloaded");
+};

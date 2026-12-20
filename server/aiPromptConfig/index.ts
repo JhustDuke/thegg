@@ -1,1 +1,1 @@
-export * from "./generateCourseTopics";
+export * from "./PromptCourseTopics";
